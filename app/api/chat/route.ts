@@ -65,6 +65,9 @@ export async function POST(request: NextRequest) {
                 { role: "user", content: message },
             ],
             stream: true,
+            provider: {
+                only: ["google-ai-studio"]
+            }
         });
 
         // Create a ReadableStream untuk streaming response
