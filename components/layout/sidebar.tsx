@@ -49,7 +49,7 @@ const iconMap: Record<string, ReactNode> = {
 const allMenuItems: MenuItem[] = [
     {
         id: "chat",
-        label: "Chatbot",
+        label: "Assistant",
         icon: <MessageSquare className="h-5 w-5" />,
     },
     {

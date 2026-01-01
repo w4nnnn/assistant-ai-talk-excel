@@ -49,8 +49,8 @@ export function ChatHeader({ onClearHistory, hasMessages }: ChatHeaderProps) {
                         <Bot className="w-5 h-5 text-white" />
                     </div>
                     <div>
-                        <CardTitle className="text-lg text-gray-800">Chatbot</CardTitle>
-                        <p className="text-xs text-primary/60">Powered by AI</p>
+                        <CardTitle className="text-lg text-gray-800">Assistant</CardTitle>
+                        <p className="text-xs text-primary/60">Talk Excel</p>
                     </div>
                 </div>
 
