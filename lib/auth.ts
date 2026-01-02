@@ -18,11 +18,21 @@ if (!existsSync(dir)) {
 const sqlite = new Database(dbPath);
 const authDb = drizzle(sqlite, { schema });
 
+// Get base URL from environment
+const baseURL = process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+
 export const auth = betterAuth({
+    baseURL,
     database: drizzleAdapter(authDb, {
         provider: "sqlite",
         schema: schema,
     }),
+    trustedOrigins: [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        baseURL,
+        // Tambahkan origin lain jika diperlukan
+    ].filter(Boolean),
     emailAndPassword: {
         enabled: true,
         minPasswordLength: 6,
@@ -41,6 +51,12 @@ export const auth = betterAuth({
                 required: false,
                 defaultValue: "user",
             },
+        },
+    },
+    advanced: {
+        // Mengizinkan request dari origin yang berbeda
+        crossSubDomainCookies: {
+            enabled: false,
         },
     },
 });
