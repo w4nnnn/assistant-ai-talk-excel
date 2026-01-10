@@ -1,12 +1,13 @@
 {
   "name": "assistant-ai-talk-excel",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "seed": "npx tsx scripts/seed-users.ts",
+    "push": "npx drizzle-kit push",
     "lint": "eslint"
   },
   "dependencies": {
