@@ -8,12 +8,15 @@
  *   - user (role: user)
  */
 
+import "dotenv/config";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { user, account } from "../auth-schema";
 import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { randomUUID, randomBytes } from "crypto";
+import { mkdirSync, existsSync } from "fs";
+import { dirname } from "path";
 
 const USERS_TO_CREATE = [
     { username: "superadmin", role: "superadmin" },
@@ -32,6 +35,15 @@ async function main() {
 
     // Setup database
     const dbPath = process.env.DATABASE_URL || "./data/local.db";
+    console.log(`📂 Database path: ${dbPath}\n`);
+
+    // Create directory if it doesn't exist
+    const dir = dirname(dbPath);
+    if (dir !== "." && !existsSync(dir)) {
+        mkdirSync(dir, { recursive: true });
+        console.log(`📁 Created directory: ${dir}\n`);
+    }
+
     const sqlite = new Database(dbPath);
     const db = drizzle(sqlite);
 
