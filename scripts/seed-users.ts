@@ -103,18 +103,14 @@ async function main() {
 
         // Print summary
         if (createdUsers.length > 0) {
-            console.log("\n" + "=".repeat(50));
-            console.log("📋 DAFTAR USER YANG DIBUAT:");
-            console.log("=".repeat(50));
-            console.log("");
-            console.log("| Username    | Password | Role       |");
-            console.log("|-------------|----------|------------|");
+            console.log("\n📋 DAFTAR USER YANG DIBUAT:\n");
             for (const u of createdUsers) {
-                console.log(`| ${u.username.padEnd(11)} | ${u.password.padEnd(8)} | ${u.role.padEnd(10)} |`);
+                console.log(`Username: ${u.username}`);
+                console.log(`Password: ${u.password}`);
+                console.log(`Role: ${u.role}`);
+                console.log("");
             }
-            console.log("");
-            console.log("⚠️  SIMPAN PASSWORD DI ATAS! Tidak dapat ditampilkan lagi.");
-            console.log("");
+            console.log("⚠️  SIMPAN PASSWORD DI ATAS! Tidak dapat ditampilkan lagi.\n");
         } else {
             console.log("\n✅ Semua user sudah ada di database.");
         }
