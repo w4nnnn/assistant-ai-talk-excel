@@ -1,13 +1,13 @@
-# 🤖 Local AI Chatbot
+# 🤖 Assistant AI
 
 <div align="center">
 
 [![Next.js](https://img.shields.io/badge/Next.js-16.1.1-black?logo=next.js)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19-blue?logo=react)](https://react.dev/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind-4-38bdf8?logo=tailwindcss)](https://tailwindcss.com/)
-[![Ollama](https://img.shields.io/badge/Ollama-Local_AI-green)](https://ollama.ai/)
+[![NextAuth](https://img.shields.io/badge/NextAuth-4.24-purple)](https://next-auth.js.org/)
 
-**A smart local AI chatbot with RAG (Retrieval Augmented Generation) capabilities**
+**A smart AI assistant with RAG (Retrieval Augmented Generation) capabilities**
 
 [🇮🇩 Bahasa Indonesia](./README.id.md)
 
@@ -18,12 +18,12 @@
 ## ✨ Features
 
 - 🧠 **RAG Chatbot** - Intelligent responses based on your uploaded data
-- 🎯 **Intent Detection** - Smart query classification using LLM
-- 🔍 **Hybrid Search** - Combination of vector search + fuzzy search for typo tolerance
+- 🔐 **Authentication** - Username-based login with NextAuth v4
+- 👥 **Role Management** - Superadmin, Admin, User roles with permissions
 - 📊 **Data Upload** - Support for CSV, XLSX, and XLS files
-- 🎨 **Multi-theme** - 5 beautiful color themes (Violet, Blue, Emerald, Rose, Amber)
+- 🎨 **Multi-theme** - Beautiful color themes
 - ⚡ **Response Time** - Display response time for each message
-- 🔒 **100% Local** - All data and AI processing stays on your machine
+- 🔒 **Local Data** - Your data stays on your machine
 
 ---
 
@@ -33,192 +33,138 @@
 |----------|-----------|
 | **Framework** | Next.js 16.1.1 (App Router) |
 | **Frontend** | React 19, Tailwind CSS 4, Radix UI |
+| **Auth** | NextAuth v4 (Credentials Provider) |
 | **Database** | SQLite (better-sqlite3) + Drizzle ORM |
 | **Vector Store** | LanceDB |
-| **LLM (Chat)** | Ollama (qwen3:1.7b) |
-| **LLM (Intent)** | Ollama (qwen2.5:3b) |
-| **Embeddings** | Ollama (nomic-embed-text) |
+| **LLM** | OpenRouter API |
 | **File Parser** | xlsx, papaparse |
 
 ---
 
 ## 📋 Prerequisites
 
-Before you begin, ensure you have the following installed:
-
-1. **Node.js** (v18 or higher)
-   ```bash
-   node --version
-   ```
-
-2. **Ollama** - Local AI runtime
-   - Download from [ollama.com](https://ollama.com/)
-   - Pull required models:
-   ```bash
-   ollama pull qwen3:1.7b        # For chat responses
-   ollama pull qwen2.5:3b        # For intent detection
-   ollama pull nomic-embed-text  # For embeddings
-   ```
+- **Node.js** v18 or higher
+- **OpenRouter API Key** - Get from [openrouter.ai](https://openrouter.ai/)
 
 ---
 
 ## 🚀 Installation
 
-1. **Clone the repository**
+1. **Clone & Install**
    ```bash
-   git clone https://github.com/w4nnnn/chatbot-local-ai.git
-   cd chatbot-local-ai
-   ```
-
-2. **Install dependencies**
-   ```bash
+   git clone <repository-url>
+   cd assistant-ai-talk-excel
    npm install
    ```
 
-3. **Initialize database**
+2. **Configure Environment**
    ```bash
-   npx drizzle-kit push
+   cp .env.example .env
+   ```
+   
+   Edit `.env` with your settings:
+   ```env
+   DATABASE_URL=./data/local.db
+   NEXT_PUBLIC_APP_URL=http://localhost:3000
+   PORT=3000
+   PM2_APP_NAME=assistant-ai
+   OPENROUTER_API_KEY=<your-api-key>
+   NEXTAUTH_SECRET=<generate-with-openssl-rand-base64-32>
+   NEXTAUTH_URL=http://localhost:3000
    ```
 
-4. **Start development server**
+3. **Initialize Database**
    ```bash
-   npm run dev
+   npm run push
    ```
 
-5. **Open in browser**
+4. **Create Default Users**
+   ```bash
+   npm run seed
    ```
-   http://localhost:3000
+   This will create 3 users (superadmin, admin, user) with generated passwords.
+
+5. **Build & Start**
+   ```bash
+   npm run build
+   npm run start
    ```
+
+---
+
+## 🔐 Authentication
+
+The application uses **username-only authentication** (no email required).
+
+### Default Users
+Run `npm run seed` to create default users with auto-generated passwords.
+
+### Add User Manually
+```bash
+npx tsx scripts/add-user.ts <username> <password> <role>
+# Example: npx tsx scripts/add-user.ts john password123 admin
+```
+
+**Available Roles:** `superadmin`, `admin`, `user`
+
+---
+
+## 📦 NPM Scripts
+
+| Command | Description |
+|---------|-------------|
+| `npm run dev` | Start development server |
+| `npm run build` | Build for production |
+| `npm run start` | Start production server |
+| `npm run seed` | Create default users |
+| `npm run push` | Push database schema |
+| `npm run lint` | Run ESLint |
+
+---
+
+## 🚀 PM2 Deployment
+
+```bash
+# Start with PM2
+pm2 start ecosystem.config.js
+
+# View logs
+pm2 logs
+
+# Restart
+pm2 restart all
+```
+
+Configure `PM2_APP_NAME` and `PORT` in your `.env` file.
 
 ---
 
 ## 📁 Project Structure
 
 ```
-chatbot-local-ai/
-├── actions/              # Server Actions
-│   ├── ollama.ts        # RAG Chat & LLM integration
-│   ├── intent.ts        # Intent detection using LLM
-│   ├── embed.ts         # Embedding & hybrid search
-│   ├── upload.ts        # File upload & parsing
-│   └── settings.ts      # App settings management
-├── app/                  # Next.js App Router
-│   ├── layout.tsx       # Root layout with theme provider
-│   ├── page.tsx         # Main page component
-│   └── globals.css      # Global styles & CSS variables
-├── components/           # React Components
-│   ├── chat/            # Chat interface components
-│   ├── upload/          # File upload components
-│   ├── layout/          # Layout components (sidebar)
-│   └── ui/              # shadcn/ui components
-├── lib/                  # Utility libraries
-│   ├── db/              # Drizzle ORM setup & schema
-│   └── lancedb/         # LanceDB vector store
-└── data/                 # Database files (SQLite, LanceDB)
-```
-
----
-
-## 🏗️ Architecture
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                      User Interface                          │
-│  ┌─────────────────────┐    ┌──────────────────────────┐    │
-│  │   Chat Interface    │    │    Upload Interface      │    │
-│  └─────────────────────┘    └──────────────────────────┘    │
-├─────────────────────────────────────────────────────────────┤
-│                     Server Actions                           │
-│  ┌──────────┐ ┌──────────┐ ┌────────┐ ┌────────┐ ┌───────┐ │
-│  │ ollama   │ │  intent  │ │ embed  │ │ upload │ │settings│ │
-│  └──────────┘ └──────────┘ └────────┘ └────────┘ └───────┘ │
-├─────────────────────────────────────────────────────────────┤
-│                      Data Layer                              │
-│  ┌────────────────────┐    ┌─────────────────────────────┐  │
-│  │   SQLite (Drizzle) │    │    LanceDB (Vector Store)   │  │
-│  └────────────────────┘    └─────────────────────────────┘  │
-├─────────────────────────────────────────────────────────────┤
-│                    Ollama (Local AI)                         │
-│  ┌─────────────────────────────────────────────────────────┐│
-│  │ qwen3:1.7b (Chat) │ qwen2.5:3b (Intent) │ nomic (Emb)  ││
-│  └─────────────────────────────────────────────────────────┘│
-└─────────────────────────────────────────────────────────────┘
-```
-
----
-
-## 📖 Usage
-
-### Upload Data
-1. Click **"Upload"** in the sidebar
-2. Drag & drop or select a file (CSV, XLSX, XLS)
-3. For Excel files with multiple sheets, select which sheets to upload
-4. Click **"Simpan"** to save and embed the data
-
-### Chat with Your Data
-1. Click **"Chat"** in the sidebar
-2. Ask questions about your uploaded data
-3. The chatbot will use RAG to find relevant information
-
-### Query Types Supported
-- **Simple Search**: "cari laptop gaming"
-- **Superlative**: "produk termurah", "stok terbanyak"
-- **Budget Query**: "laptop di bawah 7 juta"
-- **Aggregation**: "total stok", "rata-rata harga"
-
----
-
-## 🗄️ Database Schema
-
-### `uploaded_files`
-| Column | Type | Description |
-|--------|------|-------------|
-| id | INTEGER | Primary key |
-| filename | TEXT | Unique filename |
-| originalName | TEXT | Original file name |
-| fileType | TEXT | File type (csv, xlsx, xls) |
-| sheetName | TEXT | Sheet name (for Excel) |
-| headers | JSON | Column headers |
-| data | JSON | Row data |
-| rowCount | INTEGER | Number of rows |
-| createdAt | TIMESTAMP | Created timestamp |
-
-### `settings`
-| Column | Type | Description |
-|--------|------|-------------|
-| id | INTEGER | Primary key |
-| key | TEXT | Setting key |
-| value | TEXT | Setting value |
-
----
-
-## 🧑‍💻 Development
-
-```bash
-# Start development server
-npm run dev
-
-# Run linter
-npm run lint
-
-# Build for production
-npm run build
-
-# Start production server
-npm run start
-
-# Database studio (Drizzle)
-npx drizzle-kit studio
+├── actions/          # Server Actions
+├── app/              # Next.js App Router
+│   ├── api/auth/     # NextAuth API routes
+│   ├── login/        # Login page
+│   └── page.tsx      # Main page
+├── components/       # React Components
+├── lib/              # Utilities
+│   ├── db/           # Drizzle ORM
+│   └── session.ts    # Session helpers
+├── scripts/          # CLI scripts
+│   ├── seed-users.ts # Create default users
+│   └── add-user.ts   # Add single user
+└── types/            # TypeScript definitions
 ```
 
 ---
 
 ## 📄 License
 
-MIT License - feel free to use this project for personal or commercial purposes.
+MIT License
 
 ---
 
 <div align="center">
-Made with ❤️ using Next.js and Ollama
+Made with ❤️ using Next.js and NextAuth
 </div>

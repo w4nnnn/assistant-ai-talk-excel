@@ -1,13 +1,13 @@
-# 🤖 Local AI Chatbot
+# 🤖 Assistant AI
 
 <div align="center">
 
 [![Next.js](https://img.shields.io/badge/Next.js-16.1.1-black?logo=next.js)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19-blue?logo=react)](https://react.dev/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind-4-38bdf8?logo=tailwindcss)](https://tailwindcss.com/)
-[![Ollama](https://img.shields.io/badge/Ollama-Local_AI-green)](https://ollama.ai/)
+[![NextAuth](https://img.shields.io/badge/NextAuth-4.24-purple)](https://next-auth.js.org/)
 
-**Chatbot AI lokal yang cerdas dengan kemampuan RAG (Retrieval Augmented Generation)**
+**Asisten AI cerdas dengan kemampuan RAG (Retrieval Augmented Generation)**
 
 [🇺🇸 English](./README.md)
 
@@ -18,12 +18,12 @@
 ## ✨ Fitur
 
 - 🧠 **RAG Chatbot** - Jawaban cerdas berdasarkan data yang diupload
-- 🎯 **Deteksi Intent** - Klasifikasi query menggunakan LLM
-- 🔍 **Hybrid Search** - Kombinasi vector search + fuzzy search untuk toleransi typo
+- 🔐 **Autentikasi** - Login berbasis username dengan NextAuth v4
+- � **Manajemen Role** - Role Superadmin, Admin, User dengan permission
 - 📊 **Upload Data** - Mendukung file CSV, XLSX, dan XLS
-- 🎨 **Multi-tema** - 5 tema warna cantik (Violet, Blue, Emerald, Rose, Amber)
+- 🎨 **Multi-tema** - Tema warna yang menarik
 - ⚡ **Waktu Respons** - Menampilkan waktu respons untuk setiap pesan
-- 🔒 **100% Lokal** - Semua data dan pemrosesan AI tetap di komputer Anda
+- 🔒 **Data Lokal** - Data Anda tetap di mesin Anda
 
 ---
 
@@ -33,192 +33,138 @@
 |----------|-----------|
 | **Framework** | Next.js 16.1.1 (App Router) |
 | **Frontend** | React 19, Tailwind CSS 4, Radix UI |
+| **Auth** | NextAuth v4 (Credentials Provider) |
 | **Database** | SQLite (better-sqlite3) + Drizzle ORM |
 | **Vector Store** | LanceDB |
-| **LLM (Chat)** | Ollama (qwen3:1.7b) |
-| **LLM (Intent)** | Ollama (qwen2.5:3b) |
-| **Embeddings** | Ollama (nomic-embed-text) |
+| **LLM** | OpenRouter API |
 | **Parser File** | xlsx, papaparse |
 
 ---
 
 ## 📋 Prasyarat
 
-Sebelum memulai, pastikan Anda telah menginstal:
-
-1. **Node.js** (v18 atau lebih tinggi)
-   ```bash
-   node --version
-   ```
-
-2. **Ollama** - Runtime AI lokal
-   - Download dari [ollama.com](https://ollama.com/)
-   - Pull model yang diperlukan:
-   ```bash
-   ollama pull qwen3:1.7b        # Untuk respons chat
-   ollama pull qwen2.5:3b        # Untuk deteksi intent
-   ollama pull nomic-embed-text  # Untuk embeddings
-   ```
+- **Node.js** v18 atau lebih tinggi
+- **OpenRouter API Key** - Dapatkan dari [openrouter.ai](https://openrouter.ai/)
 
 ---
 
 ## 🚀 Instalasi
 
-1. **Clone repository**
+1. **Clone & Install**
    ```bash
-   git clone https://github.com/w4nnnn/chatbot-local-ai.git
-   cd chatbot-local-ai
-   ```
-
-2. **Install dependencies**
-   ```bash
+   git clone <repository-url>
+   cd assistant-ai-talk-excel
    npm install
    ```
 
-3. **Inisialisasi database**
+2. **Konfigurasi Environment**
    ```bash
-   npx drizzle-kit push
+   cp .env.example .env
+   ```
+   
+   Edit `.env` dengan pengaturan Anda:
+   ```env
+   DATABASE_URL=./data/local.db
+   NEXT_PUBLIC_APP_URL=http://localhost:3000
+   PORT=3000
+   PM2_APP_NAME=assistant-ai
+   OPENROUTER_API_KEY=<api-key-anda>
+   NEXTAUTH_SECRET=<generate-dengan-openssl-rand-base64-32>
+   NEXTAUTH_URL=http://localhost:3000
    ```
 
-4. **Jalankan development server**
+3. **Inisialisasi Database**
    ```bash
-   npm run dev
+   npm run push
    ```
 
-5. **Buka di browser**
+4. **Buat User Default**
+   ```bash
+   npm run seed
    ```
-   http://localhost:3000
+   Ini akan membuat 3 user (superadmin, admin, user) dengan password yang di-generate.
+
+5. **Build & Start**
+   ```bash
+   npm run build
+   npm run start
    ```
 
 ---
 
-## 📁 Struktur Project
+## 🔐 Autentikasi
 
+Aplikasi menggunakan **autentikasi berbasis username** (tidak memerlukan email).
+
+### User Default
+Jalankan `npm run seed` untuk membuat user default dengan password otomatis.
+
+### Tambah User Manual
+```bash
+npx tsx scripts/add-user.ts <username> <password> <role>
+# Contoh: npx tsx scripts/add-user.ts john password123 admin
 ```
-chatbot-local-ai/
-├── actions/              # Server Actions
-│   ├── ollama.ts        # RAG Chat & integrasi LLM
-│   ├── intent.ts        # Deteksi intent menggunakan LLM
-│   ├── embed.ts         # Embedding & hybrid search
-│   ├── upload.ts        # Upload & parsing file
-│   └── settings.ts      # Manajemen pengaturan
-├── app/                  # Next.js App Router
-│   ├── layout.tsx       # Layout root dengan theme provider
-│   ├── page.tsx         # Komponen halaman utama
-│   └── globals.css      # Style global & CSS variables
-├── components/           # Komponen React
-│   ├── chat/            # Komponen antarmuka chat
-│   ├── upload/          # Komponen upload file
-│   ├── layout/          # Komponen layout (sidebar)
-│   └── ui/              # Komponen shadcn/ui
-├── lib/                  # Library utilitas
-│   ├── db/              # Setup & schema Drizzle ORM
-│   └── lancedb/         # Vector store LanceDB
-└── data/                 # File database (SQLite, LanceDB)
-```
+
+**Role yang tersedia:** `superadmin`, `admin`, `user`
 
 ---
 
-## 🏗️ Arsitektur
+## � NPM Scripts
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    Antarmuka Pengguna                        │
-│  ┌─────────────────────┐    ┌──────────────────────────┐    │
-│  │   Antarmuka Chat    │    │   Antarmuka Upload       │    │
-│  └─────────────────────┘    └──────────────────────────┘    │
-├─────────────────────────────────────────────────────────────┤
-│                     Server Actions                           │
-│  ┌──────────┐ ┌──────────┐ ┌────────┐ ┌────────┐ ┌───────┐ │
-│  │ ollama   │ │  intent  │ │ embed  │ │ upload │ │settings│ │
-│  └──────────┘ └──────────┘ └────────┘ └────────┘ └───────┘ │
-├─────────────────────────────────────────────────────────────┤
-│                      Lapisan Data                            │
-│  ┌────────────────────┐    ┌─────────────────────────────┐  │
-│  │   SQLite (Drizzle) │    │    LanceDB (Vector Store)   │  │
-│  └────────────────────┘    └─────────────────────────────┘  │
-├─────────────────────────────────────────────────────────────┤
-│                    Ollama (AI Lokal)                         │
-│  ┌─────────────────────────────────────────────────────────┐│
-│  │ qwen3:1.7b (Chat) │ qwen2.5:3b (Intent) │ nomic (Emb)  ││
-│  └─────────────────────────────────────────────────────────┘│
-└─────────────────────────────────────────────────────────────┘
-```
+| Perintah | Deskripsi |
+|----------|-----------|
+| `npm run dev` | Jalankan development server |
+| `npm run build` | Build untuk production |
+| `npm run start` | Jalankan production server |
+| `npm run seed` | Buat user default |
+| `npm run push` | Push schema database |
+| `npm run lint` | Jalankan ESLint |
 
 ---
 
-## 📖 Penggunaan
-
-### Upload Data
-1. Klik **"Upload"** di sidebar
-2. Drag & drop atau pilih file (CSV, XLSX, XLS)
-3. Untuk file Excel dengan banyak sheet, pilih sheet yang ingin diupload
-4. Klik **"Simpan"** untuk menyimpan dan embed data
-
-### Chat dengan Data Anda
-1. Klik **"Chat"** di sidebar
-2. Ajukan pertanyaan tentang data yang diupload
-3. Chatbot akan menggunakan RAG untuk mencari informasi yang relevan
-
-### Jenis Query yang Didukung
-- **Pencarian Sederhana**: "cari laptop gaming"
-- **Superlatif**: "produk termurah", "stok terbanyak"
-- **Query Budget**: "laptop di bawah 7 juta"
-- **Agregasi**: "total stok", "rata-rata harga"
-
----
-
-## 🗄️ Schema Database
-
-### `uploaded_files`
-| Kolom | Tipe | Deskripsi |
-|-------|------|-----------|
-| id | INTEGER | Primary key |
-| filename | TEXT | Nama file unik |
-| originalName | TEXT | Nama file asli |
-| fileType | TEXT | Tipe file (csv, xlsx, xls) |
-| sheetName | TEXT | Nama sheet (untuk Excel) |
-| headers | JSON | Header kolom |
-| data | JSON | Data baris |
-| rowCount | INTEGER | Jumlah baris |
-| createdAt | TIMESTAMP | Waktu dibuat |
-
-### `settings`
-| Kolom | Tipe | Deskripsi |
-|-------|------|-----------|
-| id | INTEGER | Primary key |
-| key | TEXT | Kunci pengaturan |
-| value | TEXT | Nilai pengaturan |
-
----
-
-## 🧑‍💻 Development
+## 🚀 Deploy dengan PM2
 
 ```bash
-# Jalankan development server
-npm run dev
+# Start dengan PM2
+pm2 start ecosystem.config.js
 
-# Jalankan linter
-npm run lint
+# Lihat logs
+pm2 logs
 
-# Build untuk production
-npm run build
+# Restart
+pm2 restart all
+```
 
-# Jalankan production server
-npm run start
+Konfigurasi `PM2_APP_NAME` dan `PORT` di file `.env` Anda.
 
-# Database studio (Drizzle)
-npx drizzle-kit studio
+---
+
+## � Struktur Project
+
+```
+├── actions/          # Server Actions
+├── app/              # Next.js App Router
+│   ├── api/auth/     # NextAuth API routes
+│   ├── login/        # Halaman login
+│   └── page.tsx      # Halaman utama
+├── components/       # Komponen React
+├── lib/              # Utilitas
+│   ├── db/           # Drizzle ORM
+│   └── session.ts    # Helper session
+├── scripts/          # Script CLI
+│   ├── seed-users.ts # Buat user default
+│   └── add-user.ts   # Tambah user satuan
+└── types/            # Definisi TypeScript
 ```
 
 ---
 
 ## 📄 Lisensi
 
-MIT License - bebas digunakan untuk keperluan pribadi maupun komersial.
+MIT License
 
 ---
 
 <div align="center">
-Dibuat dengan ❤️ menggunakan Next.js dan Ollama
+Dibuat dengan ❤️ menggunakan Next.js dan NextAuth
 </div>
