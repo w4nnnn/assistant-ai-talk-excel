@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { signIn } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,7 +14,6 @@ import {
     Cpu, Database, Globe, Layers, Terminal, Code, FileText, Folder,
     Home, Settings, Star, Heart, Rocket, Shield, LaptopMinimal
 } from "lucide-react";
-import { authClient } from "@/lib/auth-client";
 import { getSidebarBranding, type BrandingSettings } from "@/actions/settings";
 import type { ReactNode } from "react";
 
@@ -64,14 +64,15 @@ export default function LoginPage() {
         setIsLoading(true);
 
         try {
-            const result = await authClient.signIn.username({
+            const result = await signIn("credentials", {
                 username,
                 password,
+                redirect: false,
             });
 
-            if (result.error) {
-                setError(result.error.message || "Login gagal. Periksa username dan password Anda.");
-            } else {
+            if (result?.error) {
+                setError("Login gagal. Periksa username dan password Anda.");
+            } else if (result?.ok) {
                 router.push("/");
                 router.refresh();
             }

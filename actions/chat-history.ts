@@ -24,12 +24,12 @@ export interface SaveChatInput {
 export async function saveChatHistory(input: SaveChatInput) {
     try {
         const session = await getSession();
-        if (!session) {
+        if (!session?.user) {
             return { success: false, error: "Unauthorized" };
         }
 
         await db.insert(chatHistory).values({
-            userId: session.user.id,
+            userId: (session.user as { id: string }).id,
             userMessage: input.userMessage,
             aiResponse: input.aiResponse,
             isRAGUsed: input.isRAGUsed,
@@ -54,14 +54,14 @@ export async function getChatHistory(limit: number = 50): Promise<{
 }> {
     try {
         const session = await getSession();
-        if (!session) {
+        if (!session?.user) {
             return { success: false, error: "Unauthorized" };
         }
 
         const history = await db
             .select()
             .from(chatHistory)
-            .where(eq(chatHistory.userId, session.user.id))
+            .where(eq(chatHistory.userId, (session.user as { id: string }).id))
             .orderBy(desc(chatHistory.createdAt))
             .limit(limit);
 
@@ -78,11 +78,11 @@ export async function getChatHistory(limit: number = 50): Promise<{
 export async function clearChatHistory() {
     try {
         const session = await getSession();
-        if (!session) {
+        if (!session?.user) {
             return { success: false, error: "Unauthorized" };
         }
 
-        await db.delete(chatHistory).where(eq(chatHistory.userId, session.user.id));
+        await db.delete(chatHistory).where(eq(chatHistory.userId, (session.user as { id: string }).id));
 
         return { success: true, message: "Riwayat chat berhasil dihapus" };
     } catch (error) {

@@ -1,18 +1,19 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import { useSession } from 'next-auth/react'
 import { MainLayout, type MenuType } from '@/components/layout'
 import { ChatInterface } from '@/components/chat'
 import { UploadContent } from '@/components/upload'
 import { UserManagement } from '@/components/users'
 import { RolePermission } from '@/components/role-permission'
 import { ThemedToaster, SettingsPage } from '@/components/setting'
-import { useSession } from '@/lib/auth-client'
 import { getMenusForRole } from '@/actions/role-permissions'
 import { Loader2 } from 'lucide-react'
 
 export default function HomePage() {
-    const { data: session, isPending } = useSession();
+    const { data: session, status } = useSession();
+    const isPending = status === "loading";
     const [activeMenu, setActiveMenu] = useState<MenuType>("chat");
     const [accessibleMenus, setAccessibleMenus] = useState<string[]>(["chat"]);
     const [isLoadingMenus, setIsLoadingMenus] = useState(true);
@@ -102,7 +103,7 @@ export default function HomePage() {
                 activeMenu={activeMenu}
                 onMenuChange={setActiveMenu}
                 accessibleMenus={accessibleMenus}
-                userName={session?.user?.name}
+                userName={session?.user?.name || undefined}
                 userRole={session?.user?.role || "user"}
             >
                 {renderContent()}

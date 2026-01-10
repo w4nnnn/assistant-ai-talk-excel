@@ -103,12 +103,12 @@ export async function updateRolePermission(
 ) {
     try {
         const session = await getSession();
-        if (!session) {
+        if (!session?.user) {
             return { success: false, error: "Unauthorized" };
         }
 
         // Only superadmin can modify permissions
-        if (session.user.role !== "superadmin") {
+        if ((session.user as { role?: string }).role !== "superadmin") {
             return { success: false, error: "Hanya superadmin yang bisa mengubah permission" };
         }
 

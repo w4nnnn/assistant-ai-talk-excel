@@ -1,5 +1,5 @@
 /**
- * Script untuk menambah user baru menggunakan Better-Auth API
+ * Script untuk menambah user baru
  * Jalankan dengan: npx tsx scripts/add-user.ts {username} {password} {role}
  * 
  * Contoh:
@@ -9,11 +9,12 @@
  * Roles yang tersedia: superadmin, admin, user
  */
 
-import { auth } from "../lib/auth";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
-import { user } from "../auth-schema";
+import { user, account } from "../auth-schema";
 import { eq } from "drizzle-orm";
+import bcrypt from "bcryptjs";
+import { randomUUID } from "crypto";
 
 const VALID_ROLES = ["superadmin", "admin", "user"] as const;
 type Role = typeof VALID_ROLES[number];
@@ -67,7 +68,7 @@ async function main() {
         process.exit(1);
     }
 
-    // Setup database untuk cek existing user
+    // Setup database
     const dbPath = process.env.DATABASE_URL || "./data/local.db";
     const sqlite = new Database(dbPath);
     const db = drizzle(sqlite);
@@ -86,38 +87,42 @@ async function main() {
             process.exit(1);
         }
 
-        // Generate email dummy
-        const email = `${username}@local.app`;
+        // Generate IDs
+        const userId = randomUUID();
+        const accountId = randomUUID();
 
-        // Gunakan Better-Auth API untuk signup (ini akan hash password dengan benar)
-        const result = await auth.api.signUpEmail({
-            body: {
-                email: email,
-                name: username,
-                password: password,
-                username: username,
-            },
+        // Hash password
+        const hashedPassword = await bcrypt.hash(password, 10);
+
+        // Create user (no email required)
+        await db.insert(user).values({
+            id: userId,
+            name: username,
+            username: username,
+            displayUsername: username,
+            role: role,
+            emailVerified: false,
+            createdAt: new Date(),
+            updatedAt: new Date(),
         });
 
-        if (!result.user) {
-            console.error("❌ Error: Gagal membuat user");
-            sqlite.close();
-            process.exit(1);
-        }
-
-        // Update role di database (karena signUp default ke "user")
-        await db
-            .update(user)
-            .set({ role: role })
-            .where(eq(user.id, result.user.id));
+        // Create account with password
+        await db.insert(account).values({
+            id: accountId,
+            accountId: userId,
+            providerId: "credential",
+            userId: userId,
+            password: hashedPassword,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+        });
 
         console.log(`
 ✅ User berhasil dibuat!
 ========================
 Username  : ${username}
-Email     : ${email}
 Role      : ${role}
-ID        : ${result.user.id}
+ID        : ${userId}
 `);
     } catch (error) {
         console.error("❌ Error:", error);

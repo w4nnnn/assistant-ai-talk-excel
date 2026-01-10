@@ -1,9 +1,11 @@
+require("dotenv").config({ path: ".env" });
+
 module.exports = {
     apps: [
         {
             name: "chatbot-local-ai",
-            script: "npm",
-            args: "start",
+            script: "node_modules/next/dist/bin/next",
+            args: `start -p ${process.env.PORT || 3000}`,
             autorestart: true,
             watch: false,
             max_memory_restart: "1G",
@@ -11,6 +13,10 @@ module.exports = {
             out_file: "./logs/out.log",
             log_file: "./logs/combined.log",
             time: true,
+            env: {
+                NODE_ENV: "production",
+                PORT: process.env.PORT || 3000,
+            },
         },
     ],
 };

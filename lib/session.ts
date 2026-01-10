@@ -1,10 +1,8 @@
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 
 export async function getSession() {
-    const session = await auth.api.getSession({
-        headers: await headers(),
-    });
+    const session = await getServerSession(authOptions);
     return session;
 }
 
@@ -22,7 +20,7 @@ export async function requireRole(allowedRoles: string[]) {
         return null;
     }
 
-    const userRole = session.user.role || "user";
+    const userRole = (session.user as { role?: string }).role || "user";
     if (!allowedRoles.includes(userRole)) {
         return null;
     }

@@ -83,7 +83,6 @@ export function UserFormDialog({ open, onOpenChange, user, onSuccess }: UserForm
                 const createData: CreateUserInput = {
                     username: formData.username,
                     name: formData.name || formData.username,
-                    email: `${formData.username}@local.app`,
                     password: formData.password,
                     role: formData.role,
                 };

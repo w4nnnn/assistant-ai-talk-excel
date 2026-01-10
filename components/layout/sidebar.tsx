@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { signOut } from "next-auth/react";
 import {
     MessageSquare, Upload, Menu, X, Users, Shield, LogOut, Settings, Bot,
     Brain, Cpu, Database, Globe, Layers, Terminal, Code, FileText, Folder, Home,
@@ -8,7 +9,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { signOut } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
 import { type ReactNode } from "react";
 import { useBranding } from "@/components/setting";
@@ -101,7 +101,7 @@ export function Sidebar({
     const menuItems = allMenuItems.filter((item) => accessibleMenus.includes(item.id));
 
     const handleLogout = async () => {
-        await signOut();
+        await signOut({ redirect: false });
         router.push("/login");
         router.refresh();
     };

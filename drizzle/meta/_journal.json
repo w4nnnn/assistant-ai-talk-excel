@@ -8,6 +8,13 @@
       "when": 1766736823537,
       "tag": "0000_windy_prowler",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1768048824882,
+      "tag": "0001_bizarre_odin",
+      "breakpoints": true
     }
   ]
 }
