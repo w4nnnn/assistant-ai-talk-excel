@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Bot, Clock7, User, Zap } from "lucide-react";
+import { Bot, Clock7, Smile, User, Zap } from "lucide-react";
 import { CardContent } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -35,7 +35,7 @@ export function ChatMessages({ messages, scrollRef }: ChatMessagesProps) {
                                         ? "bg-primary text-white"
                                         : "bg-white text-primary"
                                 }>
-                                    {message.role === "user" ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
+                                    {message.role === "user" ? <User className="w-4 h-4" /> : <Smile className="w-4 h-4" />}
                                 </AvatarFallback>
                             </Avatar>
 

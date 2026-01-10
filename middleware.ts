@@ -25,7 +25,9 @@ export async function middleware(request: NextRequest) {
     }
 
     // Cek session menggunakan cookie
-    const sessionCookie = request.cookies.get("better-auth.session_token");
+    // In HTTPS, better-auth prefixes cookies with __Secure-
+    const sessionCookie = request.cookies.get("better-auth.session_token")
+        || request.cookies.get("__Secure-better-auth.session_token");
 
     if (!sessionCookie) {
         // Redirect ke login jika tidak ada session

@@ -31,8 +31,9 @@ export const auth = betterAuth({
         "http://localhost:3000",
         "http://127.0.0.1:3000",
         baseURL,
-        // Tambahkan origin lain jika diperlukan
-    ].filter(Boolean),
+        process.env.NEXT_PUBLIC_APP_URL,
+        process.env.BETTER_AUTH_URL,
+    ].filter((origin): origin is string => Boolean(origin)),
     emailAndPassword: {
         enabled: true,
         minPasswordLength: 6,
@@ -58,6 +59,8 @@ export const auth = betterAuth({
         crossSubDomainCookies: {
             enabled: false,
         },
+        // Enable secure cookies for HTTPS in production
+        useSecureCookies: baseURL.startsWith("https://"),
     },
 });
 

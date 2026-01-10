@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Bot, Trash2, Loader2 } from "lucide-react";
+import { Trash2, Loader2, Smile } from "lucide-react";
 import { CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -46,7 +46,7 @@ export function ChatHeader({ onClearHistory, hasMessages }: ChatHeaderProps) {
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                     <div className="p-2.5 bg-primary rounded-full shadow-lg shadow-primary/30">
-                        <Bot className="w-5 h-5 text-white" />
+                        <Smile className="w-5 h-5 text-white" />
                     </div>
                     <div>
                         <CardTitle className="text-lg text-gray-800">Assistant</CardTitle>
