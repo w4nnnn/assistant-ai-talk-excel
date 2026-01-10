@@ -3,7 +3,7 @@ require("dotenv").config({ path: ".env" });
 module.exports = {
     apps: [
         {
-            name: "chatbot-local-ai",
+            name: process.env.PM2_APP_NAME || "chatbot-local-ai",
             script: "node_modules/next/dist/bin/next",
             args: `start -p ${process.env.PORT || 3000}`,
             autorestart: true,
