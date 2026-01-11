@@ -74,9 +74,7 @@ async function main() {
                 id: userId,
                 name: userData.username,
                 username: userData.username,
-                displayUsername: userData.username,
                 role: userData.role,
-                emailVerified: false,
                 createdAt: new Date(),
                 updatedAt: new Date(),
             });
@@ -84,8 +82,6 @@ async function main() {
             // Create account with password
             await db.insert(account).values({
                 id: accountId,
-                accountId: userId,
-                providerId: "credential",
                 userId: userId,
                 password: hashedPassword,
                 createdAt: new Date(),

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
     Dialog,
     DialogContent,
@@ -20,15 +20,26 @@ interface ProfileDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     userName: string;
+    userUsername: string;
     userRole: string;
 }
 
-export function ProfileDialog({ open, onOpenChange, userName, userRole }: ProfileDialogProps) {
+export function ProfileDialog({ open, onOpenChange, userName, userUsername, userRole }: ProfileDialogProps) {
     const [name, setName] = useState(userName);
+    const [username, setUsername] = useState(userUsername);
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
+
+    // Sync state when props change (e.g., when dialog opens)
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    useEffect(() => {
+        if (open) {
+            setName(userName);
+            setUsername(userUsername);
+        }
+    }, [open, userName, userUsername]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -43,9 +54,15 @@ export function ProfileDialog({ open, onOpenChange, userName, userRole }: Profil
             return;
         }
 
+        if (username.length < 3) {
+            toast.error("Username minimal 3 karakter");
+            return;
+        }
+
         setIsLoading(true);
         const result = await updateOwnProfile({
             name: name !== userName ? name : undefined,
+            username: username !== userUsername ? username : undefined,
             password: password || undefined,
         });
 
@@ -66,6 +83,7 @@ export function ProfileDialog({ open, onOpenChange, userName, userRole }: Profil
         if (!open) {
             // Reset form when closing
             setName(userName);
+            setUsername(userUsername);
             setPassword("");
             setConfirmPassword("");
         }
@@ -81,7 +99,7 @@ export function ProfileDialog({ open, onOpenChange, userName, userRole }: Profil
                         Edit Profil
                     </DialogTitle>
                     <DialogDescription>
-                        Ubah nama atau password akun Anda
+                        Ubah nama, username, atau password akun Anda
                     </DialogDescription>
                 </DialogHeader>
                 <form onSubmit={handleSubmit}>
@@ -90,6 +108,19 @@ export function ProfileDialog({ open, onOpenChange, userName, userRole }: Profil
                         <div className="px-3 py-2 bg-gray-50 rounded-lg">
                             <p className="text-xs text-gray-500">Role</p>
                             <p className="text-sm font-medium text-gray-700 capitalize">{userRole}</p>
+                        </div>
+
+                        {/* Username */}
+                        <div className="space-y-2">
+                            <Label htmlFor="username">Username</Label>
+                            <Input
+                                id="username"
+                                value={username}
+                                onChange={(e) => setUsername(e.target.value)}
+                                placeholder="Username Anda"
+                                required
+                                minLength={3}
+                            />
                         </div>
 
                         {/* Name */}

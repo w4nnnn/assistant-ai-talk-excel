@@ -69,7 +69,6 @@ export const authOptions: AuthOptions = {
                 return {
                     id: foundUser.id,
                     name: foundUser.name,
-                    email: foundUser.email,
                     image: foundUser.image ?? undefined,
                     role: foundUser.role || "user",
                     username: foundUser.username ?? undefined,

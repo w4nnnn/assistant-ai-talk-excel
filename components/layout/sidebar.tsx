@@ -81,6 +81,7 @@ interface SidebarProps {
     onToggle: () => void;
     accessibleMenus?: string[];
     userName?: string;
+    userUsername?: string;
     userRole?: string;
 }
 
@@ -91,6 +92,7 @@ export function Sidebar({
     onToggle,
     accessibleMenus = ["chat"],
     userName,
+    userUsername,
     userRole,
 }: SidebarProps) {
     const router = useRouter();
@@ -227,6 +229,7 @@ export function Sidebar({
                     open={showProfileDialog}
                     onOpenChange={setShowProfileDialog}
                     userName={userName}
+                    userUsername={userUsername || userName}
                     userRole={userRole || "user"}
                 />
             )}

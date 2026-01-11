@@ -68,6 +68,8 @@ export function UserFormDialog({ open, onOpenChange, user, onSuccess }: UserForm
             if (isEditMode && user) {
                 const updateData: UpdateUserInput = {
                     name: formData.name,
+                    username: formData.username !== user.username ? formData.username : undefined,
+                    password: formData.password || undefined,
                     role: formData.role,
                 };
 
@@ -125,12 +127,9 @@ export function UserFormDialog({ open, onOpenChange, user, onSuccess }: UserForm
                                 value={formData.username}
                                 onChange={(e) => setFormData({ ...formData, username: e.target.value })}
                                 placeholder="Masukkan username"
-                                disabled={isEditMode}
-                                required={!isEditMode}
+                                required
+                                minLength={3}
                             />
-                            {isEditMode && (
-                                <p className="text-xs text-gray-500">Username tidak dapat diubah</p>
-                            )}
                         </div>
                         <div className="grid gap-2">
                             <Label htmlFor="name">Nama Lengkap</Label>
@@ -141,20 +140,21 @@ export function UserFormDialog({ open, onOpenChange, user, onSuccess }: UserForm
                                 placeholder="Masukkan nama lengkap"
                             />
                         </div>
-                        {!isEditMode && (
-                            <div className="grid gap-2">
-                                <Label htmlFor="password">Password</Label>
-                                <Input
-                                    id="password"
-                                    type="password"
-                                    value={formData.password}
-                                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                                    placeholder="Minimal 6 karakter"
-                                    required
-                                    minLength={6}
-                                />
-                            </div>
-                        )}
+                        <div className="grid gap-2">
+                            <Label htmlFor="password">
+                                Password
+                                {isEditMode && <span className="text-xs text-gray-500 ml-2">(kosongkan jika tidak ingin mengubah)</span>}
+                            </Label>
+                            <Input
+                                id="password"
+                                type="password"
+                                value={formData.password}
+                                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                                placeholder={isEditMode ? "Kosongkan jika tidak diubah" : "Minimal 6 karakter"}
+                                required={!isEditMode}
+                                minLength={isEditMode ? 0 : 6}
+                            />
+                        </div>
                         <div className="grid gap-2">
                             <Label htmlFor="role">Role</Label>
                             <Select

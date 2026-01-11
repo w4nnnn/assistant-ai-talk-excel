@@ -104,6 +104,7 @@ export default function HomePage() {
                 onMenuChange={setActiveMenu}
                 accessibleMenus={accessibleMenus}
                 userName={session?.user?.name || undefined}
+                userUsername={session?.user?.username || undefined}
                 userRole={session?.user?.role || "user"}
             >
                 {renderContent()}

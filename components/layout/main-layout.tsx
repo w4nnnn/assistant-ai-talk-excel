@@ -9,6 +9,7 @@ interface MainLayoutProps {
     onMenuChange: (menu: MenuType) => void;
     accessibleMenus?: string[];
     userName?: string;
+    userUsername?: string;
     userRole?: string;
 }
 
@@ -18,6 +19,7 @@ export function MainLayout({
     onMenuChange,
     accessibleMenus = ["chat"],
     userName,
+    userUsername,
     userRole,
 }: MainLayoutProps) {
     const [sidebarOpen, setSidebarOpen] = React.useState(false);
@@ -31,6 +33,7 @@ export function MainLayout({
                 onToggle={() => setSidebarOpen(!sidebarOpen)}
                 accessibleMenus={accessibleMenus}
                 userName={userName}
+                userUsername={userUsername}
                 userRole={userRole}
             />
 

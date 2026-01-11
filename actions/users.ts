@@ -100,9 +100,7 @@ export async function createUser(input: CreateUserInput) {
             id: userId,
             name: input.name,
             username: input.username,
-            displayUsername: input.username,
             role: input.role,
-            emailVerified: false,
             createdAt: new Date(),
             updatedAt: new Date(),
         });
@@ -110,8 +108,6 @@ export async function createUser(input: CreateUserInput) {
         // Create account with password
         await db.insert(account).values({
             id: accountId,
-            accountId: userId,
-            providerId: "credential",
             userId: userId,
             password: hashedPassword,
             createdAt: new Date(),
@@ -128,6 +124,8 @@ export async function createUser(input: CreateUserInput) {
 
 export type UpdateUserInput = {
     name?: string;
+    username?: string;
+    password?: string;
     role?: string;
 };
 
@@ -151,11 +149,35 @@ export async function updateUser(userId: string, input: UpdateUserInput) {
             return { success: false, error: "Anda tidak bisa menurunkan role diri sendiri" };
         }
 
+        // Check if new username already exists (if changing username)
+        if (input.username) {
+            const existingUser = await db
+                .select()
+                .from(user)
+                .where(eq(user.username, input.username))
+                .limit(1);
+
+            if (existingUser.length > 0 && existingUser[0].id !== userId) {
+                return { success: false, error: "Username sudah digunakan" };
+            }
+        }
+
+        // Update user data
         const updateData: Record<string, unknown> = { updatedAt: new Date() };
         if (input.name) updateData.name = input.name;
+        if (input.username) updateData.username = input.username;
         if (input.role) updateData.role = input.role;
 
         await db.update(user).set(updateData).where(eq(user.id, userId));
+
+        // Update password if provided
+        if (input.password && input.password.length >= 6) {
+            const hashedPassword = await bcrypt.hash(input.password, 10);
+            await db
+                .update(account)
+                .set({ password: hashedPassword, updatedAt: new Date() })
+                .where(eq(account.userId, userId));
+        }
 
         revalidatePath("/");
         return { success: true };
@@ -197,11 +219,12 @@ export async function deleteUser(userId: string) {
 
 export type UpdateOwnProfileInput = {
     name?: string;
+    username?: string;
     password?: string;
 };
 
 /**
- * Update own profile (name and/or password)
+ * Update own profile (name, username, and/or password)
  */
 export async function updateOwnProfile(input: UpdateOwnProfileInput) {
     try {
@@ -212,16 +235,34 @@ export async function updateOwnProfile(input: UpdateOwnProfileInput) {
 
         const userId = (session.user as { id: string }).id;
 
-        // Update name if provided
-        if (input.name) {
+        // Check if new username already exists (if changing username)
+        if (input.username) {
+            const existingUser = await db
+                .select()
+                .from(user)
+                .where(eq(user.username, input.username))
+                .limit(1);
+
+            if (existingUser.length > 0 && existingUser[0].id !== userId) {
+                return { success: false, error: "Username sudah digunakan" };
+            }
+        }
+
+        // Update user data if name or username provided
+        const updateData: Record<string, unknown> = {};
+        if (input.name) updateData.name = input.name;
+        if (input.username) updateData.username = input.username;
+
+        if (Object.keys(updateData).length > 0) {
+            updateData.updatedAt = new Date();
             await db
                 .update(user)
-                .set({ name: input.name, updatedAt: new Date() })
+                .set(updateData)
                 .where(eq(user.id, userId));
         }
 
         // Update password if provided
-        if (input.password) {
+        if (input.password && input.password.length >= 6) {
             const hashedPassword = await bcrypt.hash(input.password, 10);
 
             await db

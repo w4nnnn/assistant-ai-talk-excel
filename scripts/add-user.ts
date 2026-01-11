@@ -94,14 +94,12 @@ async function main() {
         // Hash password
         const hashedPassword = await bcrypt.hash(password, 10);
 
-        // Create user (no email required)
+        // Create user
         await db.insert(user).values({
             id: userId,
             name: username,
             username: username,
-            displayUsername: username,
             role: role,
-            emailVerified: false,
             createdAt: new Date(),
             updatedAt: new Date(),
         });
@@ -109,8 +107,6 @@ async function main() {
         // Create account with password
         await db.insert(account).values({
             id: accountId,
-            accountId: userId,
-            providerId: "credential",
             userId: userId,
             password: hashedPassword,
             createdAt: new Date(),
