@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { parseFile, saveToDatabase, getUploadedFiles, deleteFile, getExcelSheets } from "@/actions/upload";
+import { embedFileData } from "@/actions/embed";
 import { toast } from "sonner";
 import { Upload } from "lucide-react";
 
@@ -210,7 +211,9 @@ export function UploadContent() {
 
         let totalRows = 0;
         let savedCount = 0;
+        const savedFileIds: number[] = [];
 
+        // Step 1: Save all files to database
         for (let i = 0; i < (sheetsToSave.length || 1); i++) {
             const sheetName = sheetsToSave[i];
             let dataToSave = parsedData;
@@ -218,7 +221,7 @@ export function UploadContent() {
             if (sheetsToSave.length > 1 && pendingFile && sheetName) {
                 setSaveProgress({
                     step: 'saving',
-                    message: `Memproses sheet "${sheetName}" (${i + 1}/${sheetsToSave.length})...`
+                    message: `Menyimpan sheet "${sheetName}" (${i + 1}/${sheetsToSave.length})...`
                 });
 
                 const formData = new FormData();
@@ -236,7 +239,7 @@ export function UploadContent() {
 
             const saveResult = await saveToDatabase(dataToSave);
 
-            if (!saveResult.success) {
+            if (!saveResult.success || !saveResult.id) {
                 setSaveProgress({ step: 'error', message: saveResult.message });
                 toast.error(saveResult.message);
                 continue;
@@ -244,34 +247,66 @@ export function UploadContent() {
 
             savedCount++;
             totalRows += dataToSave.rowCount;
+            savedFileIds.push(saveResult.id);
         }
 
-        if (savedCount > 0) {
+        if (savedCount === 0) {
+            setSaveProgress({ step: 'error', message: 'Tidak ada data yang berhasil disimpan' });
+            setIsSaving(false);
+            return;
+        }
+
+        // Step 2: Embed all saved files
+        let embeddedCount = 0;
+        let lastTextColumns: string[] = [];
+        let lastNumberColumns: string[] = [];
+
+        for (let i = 0; i < savedFileIds.length; i++) {
+            const fileId = savedFileIds[i];
+            
             setSaveProgress({
-                step: 'done',
-                message: sheetsToSave.length > 1
-                    ? `Berhasil! ${savedCount} sheet, ${totalRows} total baris disimpan`
-                    : `Berhasil! ${totalRows} baris disimpan`,
+                step: 'embedding',
+                message: savedFileIds.length > 1
+                    ? `Menganalisis & membuat embedding (${i + 1}/${savedFileIds.length})...`
+                    : 'Menganalisis kolom & membuat embedding...',
             });
 
-            toast.success(
-                sheetsToSave.length > 1
-                    ? `${savedCount} sheet berhasil disimpan!`
-                    : 'Data berhasil disimpan!'
-            );
+            const embedResult = await embedFileData(fileId);
 
-            setTimeout(() => {
-                setParsedData(null);
-                setPendingFile(null);
-                setSelectedSheets([]);
-                setSaveProgress({ step: 'idle', message: '' });
-            }, 2000);
-
-            await loadUploadedFiles();
-        } else {
-            setSaveProgress({ step: 'error', message: 'Tidak ada data yang berhasil disimpan' });
+            if (embedResult.success) {
+                embeddedCount++;
+                if (embedResult.textColumns) lastTextColumns = embedResult.textColumns;
+                if (embedResult.numberColumns) lastNumberColumns = embedResult.numberColumns;
+            } else {
+                console.error(`[Embed] Failed for file ${fileId}:`, embedResult.error);
+                toast.error(`Gagal embedding: ${embedResult.message}`);
+            }
         }
 
+        // Step 3: Show final result
+        setSaveProgress({
+            step: 'done',
+            message: sheetsToSave.length > 1
+                ? `Berhasil! ${savedCount} sheet, ${totalRows} baris disimpan & di-embed`
+                : `Berhasil! ${totalRows} baris disimpan & di-embed`,
+            textColumns: lastTextColumns,
+            numberColumns: lastNumberColumns,
+        });
+
+        toast.success(
+            sheetsToSave.length > 1
+                ? `${savedCount} sheet berhasil disimpan dan di-embed!`
+                : 'Data berhasil disimpan dan di-embed!'
+        );
+
+        setTimeout(() => {
+            setParsedData(null);
+            setPendingFile(null);
+            setSelectedSheets([]);
+            setSaveProgress({ step: 'idle', message: '' });
+        }, 2000);
+
+        await loadUploadedFiles();
         setIsSaving(false);
     }
 

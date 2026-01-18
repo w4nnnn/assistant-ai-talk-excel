@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { uploadedFiles } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { deleteFileEmbeddings } from "@/actions/embed";
 
 export type ParsedData = {
     headers: string[];
@@ -276,6 +277,10 @@ export async function getFileById(id: number) {
  */
 export async function deleteFile(id: number) {
     try {
+        // Delete embeddings from LanceDB first
+        await deleteFileEmbeddings(id);
+        
+        // Then delete from SQLite
         await db.delete(uploadedFiles).where(eq(uploadedFiles.id, id));
         revalidatePath("/upload");
 
