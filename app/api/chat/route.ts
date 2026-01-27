@@ -290,14 +290,14 @@ export async function POST(request: NextRequest) {
 
         // Call OpenRouter with streaming
         const stream = await client.chat.send({
-            model: "openai/gpt-oss-120b",
+            model: "meta-llama/llama-3.1-8b-instruct",
             messages: [
                 { role: "system", content: systemPrompt },
                 { role: "user", content: message },
             ],
             stream: true,
             provider: {
-                only: ["deepinfra/fp4"],
+                only: ["nebius/fp8"],
             },
         });
 
