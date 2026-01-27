@@ -277,7 +277,7 @@ export async function hybridSearch(
 }> {
     try {
         console.log(`[Hybrid Search] Query: "${query}"`);
-        
+
         const queryLower = query.toLowerCase().trim();
 
         const lanceDb = await getLanceDB();
@@ -330,15 +330,15 @@ export async function hybridSearch(
 
         // 2a. EXACT/SUBSTRING MATCH (Prioritas tertinggi)
         const exactMatches: Array<{ data: SearchableData; matchType: "exact" | "substring" }> = [];
-        
+
         for (const data of searchableData) {
             const textLower = data.text.toLowerCase();
             const searchTextLower = data.searchText.toLowerCase();
-            
+
             // Cek exact word match
             const words = searchTextLower.split(/\s+/);
             const hasExactWord = words.some(word => word === queryLower);
-            
+
             if (hasExactWord) {
                 exactMatches.push({ data, matchType: "exact" });
                 console.log(`[Hybrid Search] Exact match: ${data.id}`);
@@ -377,7 +377,7 @@ export async function hybridSearch(
             const { data, matchType } = item;
             const baseScore = matchType === "exact" ? 1.0 : 0.9;
             const positionBonus = (1 - index / Math.max(exactMatches.length, 1)) * 0.05;
-            
+
             combined.set(data.id, {
                 id: data.id,
                 text: data.text,
@@ -388,35 +388,34 @@ export async function hybridSearch(
             });
         });
 
-        // Fuzzy results dengan filter score
-        fuzzyResults
-            .filter(r => (r.score || 1) < 0.5) // Hanya ambil yang score cukup bagus
-            .slice(0, limit * 2)
-            .forEach((r: FuseResult<SearchableData>, index: number) => {
-                const id = r.item.id;
-                const fuzzyScore = (1 - (r.score || 0)) * 0.7;
-                const positionBonus = (1 - index / (limit * 2)) * 0.05;
+        // Fuzzy results dengan filter score (tanpa limit)
+        const filteredFuzzyResults = fuzzyResults.filter(r => (r.score || 1) < 0.5);
+        filteredFuzzyResults.forEach((r: FuseResult<SearchableData>, index: number) => {
+            const id = r.item.id;
+            const fuzzyScore = (1 - (r.score || 0)) * 0.7;
+            const totalFuzzy = Math.max(filteredFuzzyResults.length, 1);
+            const positionBonus = (1 - index / totalFuzzy) * 0.05;
 
-                const existing = combined.get(id);
-                if (existing) {
-                    // Boost jika sudah ada dari exact match
-                    existing.hybridScore = Math.max(existing.hybridScore, fuzzyScore + positionBonus);
-                } else {
-                    combined.set(id, {
-                        id,
-                        text: r.item.text,
-                        score: r.score || 0,
-                        metadata: r.item.metadata,
-                        source: "fuzzy",
-                        hybridScore: fuzzyScore + positionBonus,
-                    });
-                }
-            });
+            const existing = combined.get(id);
+            if (existing) {
+                // Boost jika sudah ada dari exact match
+                existing.hybridScore = Math.max(existing.hybridScore, fuzzyScore + positionBonus);
+            } else {
+                combined.set(id, {
+                    id,
+                    text: r.item.text,
+                    score: r.score || 0,
+                    metadata: r.item.metadata,
+                    source: "fuzzy",
+                    hybridScore: fuzzyScore + positionBonus,
+                });
+            }
+        });
 
         // Vector results - HANYA BOOST hasil yang sudah ada, atau tambahkan dengan score rendah
         // Filter berdasarkan distance threshold (lower = more similar)
         const VECTOR_DISTANCE_THRESHOLD = 0.8; // Hanya terima jika distance < 0.8
-        
+
         vectorResults
             .filter((r: LanceDBRow) => (r._distance as number) < VECTOR_DISTANCE_THRESHOLD)
             .forEach((r: LanceDBRow, index: number) => {
@@ -436,10 +435,9 @@ export async function hybridSearch(
 
         console.log(`[Hybrid Search] Combined results: ${combined.size}`);
 
-        // 4. SORT & LIMIT
+        // 4. SORT (tanpa limit - kirim semua hasil yang relevan ke AI)
         const sortedResults = Array.from(combined.values())
             .sort((a, b) => b.hybridScore - a.hybridScore)
-            .slice(0, limit)
             .map(({ hybridScore, ...rest }) => ({
                 ...rest,
                 score: 1 - hybridScore, // Konversi kembali ke distance-like score
