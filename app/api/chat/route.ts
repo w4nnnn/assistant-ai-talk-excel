@@ -220,12 +220,13 @@ export async function POST(request: NextRequest) {
             console.log(`[RAG] Search query: "${searchQuery}"`);
 
             // Determine search limit based on intent
+            // Untuk semua intent, ambil lebih banyak hasil untuk konteks yang lebih lengkap
             const searchLimit =
                 intentResult.intent === "budget_query"
-                    ? 20
+                    ? 50
                     : intentResult.intent === "superlative_query"
-                      ? 10
-                      : 5;
+                        ? 30
+                        : 100; // simple_search: kirim semua hasil ke AI
 
             const searchResult = await hybridSearch(searchQuery, searchLimit);
 
