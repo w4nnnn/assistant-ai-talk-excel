@@ -262,8 +262,9 @@ export async function searchSimilar(
 }
 
 /**
- * Hybrid Search - Kombinasi Vector Search + Fuzzy Search
+ * Hybrid Search - Kombinasi Vector Search + Fuzzy Search + Exact Match
  * Lebih toleran terhadap typo dan variasi penulisan
+ * Dengan filter relevansi untuk menghindari hasil yang tidak relevan
  */
 export async function hybridSearch(
     query: string,
@@ -276,6 +277,8 @@ export async function hybridSearch(
 }> {
     try {
         console.log(`[Hybrid Search] Query: "${query}"`);
+        
+        const queryLower = query.toLowerCase().trim();
 
         const lanceDb = await getLanceDB();
         const tableNames = await lanceDb.tableNames();
@@ -293,17 +296,18 @@ export async function hybridSearch(
         // 1. VECTOR SEARCH (Semantic)
         const queryVector = await generateEmbedding(query);
 
-        let vectorQuery = table.vectorSearch(queryVector).limit(limit * 2);
+        // Ambil lebih banyak untuk filtering
+        let vectorQuery = table.vectorSearch(queryVector).limit(limit * 4);
         if (fileId !== undefined) {
             vectorQuery = vectorQuery.where(`file_id = ${fileId}`);
         }
 
         const vectorResults = await vectorQuery.toArray();
-        console.log(`[Hybrid Search] Vector results: ${vectorResults.length}`);
+        console.log(`[Hybrid Search] Vector results (raw): ${vectorResults.length}`);
 
         // 2. FUZZY SEARCH (Keyword + Typo tolerance)
-        // Ambil semua data untuk fuzzy search
-        let allDataQuery = table.query().limit(500);
+        // Ambil semua data untuk fuzzy search dan exact match
+        let allDataQuery = table.query().limit(1000);
         if (fileId !== undefined) {
             allDataQuery = allDataQuery.where(`file_id = ${fileId}`);
         }
@@ -318,69 +322,119 @@ export async function hybridSearch(
                 metadata,
                 // Gabungkan text dari semua field untuk fuzzy search
                 searchText: Object.values(metadata)
-                    .filter((v): v is string => typeof v === "string")
+                    .filter((v): v is string | number => typeof v === "string" || typeof v === "number")
+                    .map(v => String(v))
                     .join(" "),
             };
         });
 
-        // Setup Fuse.js dengan konfigurasi fuzzy
+        // 2a. EXACT/SUBSTRING MATCH (Prioritas tertinggi)
+        const exactMatches: Array<{ data: SearchableData; matchType: "exact" | "substring" }> = [];
+        
+        for (const data of searchableData) {
+            const textLower = data.text.toLowerCase();
+            const searchTextLower = data.searchText.toLowerCase();
+            
+            // Cek exact word match
+            const words = searchTextLower.split(/\s+/);
+            const hasExactWord = words.some(word => word === queryLower);
+            
+            if (hasExactWord) {
+                exactMatches.push({ data, matchType: "exact" });
+                console.log(`[Hybrid Search] Exact match: ${data.id}`);
+            } else if (textLower.includes(queryLower) || searchTextLower.includes(queryLower)) {
+                exactMatches.push({ data, matchType: "substring" });
+                console.log(`[Hybrid Search] Substring match: ${data.id}`);
+            }
+        }
+        console.log(`[Hybrid Search] Exact/Substring matches: ${exactMatches.length}`);
+
+        // 2b. Setup Fuse.js dengan konfigurasi fuzzy yang lebih toleran
         const fuse = new Fuse(searchableData, {
             keys: [
-                { name: "text", weight: 0.4 },
-                { name: "searchText", weight: 0.4 },
+                { name: "text", weight: 0.5 },
+                { name: "searchText", weight: 0.5 },
             ],
-            threshold: 0.4, // 0 = exact match, 1 = match anything
-            distance: 100, // toleransi jarak karakter
+            threshold: 0.3, // Lebih strict: 0 = exact match, 1 = match anything
+            distance: 50, // Kurangi toleransi jarak
             includeScore: true,
             minMatchCharLength: 2,
+            ignoreLocation: true, // Cari di seluruh string, tidak hanya di awal
         });
 
-        const fuzzyResults = fuse.search(query).slice(0, limit * 2);
+        const fuzzyResults = fuse.search(query);
         console.log(`[Hybrid Search] Fuzzy results: ${fuzzyResults.length}`);
 
-        // 3. COMBINE & DEDUPLICATE
+        // 3. COMBINE & DEDUPLICATE dengan prioritas:
+        // 1. Exact match (score tertinggi)
+        // 2. Substring match
+        // 3. Fuzzy match dengan score bagus
+        // 4. Vector match HANYA jika juga ada di fuzzy/exact
         const combined = new Map<string, SearchResult & { hybridScore: number }>();
 
-        // Vector results dengan weight 0.6
-        vectorResults.forEach((r: LanceDBRow, index: number) => {
-            const id = r.id as string;
-            const distance = r._distance as number;
-            const vectorScore = (1 - distance) * 0.6;
-            const positionBonus = (1 - index / (limit * 2)) * 0.1;
-
-            combined.set(id, {
-                id,
-                text: r.text as string,
-                score: distance,
-                metadata: JSON.parse(r.metadata as string),
-                source: "vector",
-                hybridScore: vectorScore + positionBonus,
+        // Exact matches dengan score tertinggi (1.0)
+        exactMatches.forEach((item, index) => {
+            const { data, matchType } = item;
+            const baseScore = matchType === "exact" ? 1.0 : 0.9;
+            const positionBonus = (1 - index / Math.max(exactMatches.length, 1)) * 0.05;
+            
+            combined.set(data.id, {
+                id: data.id,
+                text: data.text,
+                score: 0, // distance 0 = best
+                metadata: data.metadata,
+                source: "hybrid",
+                hybridScore: baseScore + positionBonus,
             });
         });
 
-        // Fuzzy results dengan weight 0.4
-        fuzzyResults.forEach((r: FuseResult<SearchableData>, index: number) => {
-            const id = r.item.id;
-            const fuzzyScore = (1 - (r.score || 0)) * 0.4;
-            const positionBonus = (1 - index / (limit * 2)) * 0.1;
+        // Fuzzy results dengan filter score
+        fuzzyResults
+            .filter(r => (r.score || 1) < 0.5) // Hanya ambil yang score cukup bagus
+            .slice(0, limit * 2)
+            .forEach((r: FuseResult<SearchableData>, index: number) => {
+                const id = r.item.id;
+                const fuzzyScore = (1 - (r.score || 0)) * 0.7;
+                const positionBonus = (1 - index / (limit * 2)) * 0.05;
 
-            const existing = combined.get(id);
-            if (existing) {
-                // Boost score jika ditemukan di kedua search
-                existing.hybridScore += fuzzyScore + positionBonus + 0.1;
-                existing.source = "hybrid";
-                console.log(`[Hybrid Search] Boosted: ${id} (found in both)`);
-            } else {
-                combined.set(id, {
-                    id,
-                    text: r.item.text,
-                    score: r.score || 0,
-                    metadata: r.item.metadata,
-                    source: "fuzzy",
-                    hybridScore: fuzzyScore + positionBonus,
-                });
-            }
-        });
+                const existing = combined.get(id);
+                if (existing) {
+                    // Boost jika sudah ada dari exact match
+                    existing.hybridScore = Math.max(existing.hybridScore, fuzzyScore + positionBonus);
+                } else {
+                    combined.set(id, {
+                        id,
+                        text: r.item.text,
+                        score: r.score || 0,
+                        metadata: r.item.metadata,
+                        source: "fuzzy",
+                        hybridScore: fuzzyScore + positionBonus,
+                    });
+                }
+            });
+
+        // Vector results - HANYA BOOST hasil yang sudah ada, atau tambahkan dengan score rendah
+        // Filter berdasarkan distance threshold (lower = more similar)
+        const VECTOR_DISTANCE_THRESHOLD = 0.8; // Hanya terima jika distance < 0.8
+        
+        vectorResults
+            .filter((r: LanceDBRow) => (r._distance as number) < VECTOR_DISTANCE_THRESHOLD)
+            .forEach((r: LanceDBRow, index: number) => {
+                const id = r.id as string;
+                const distance = r._distance as number;
+                const vectorScore = (1 - distance) * 0.3;
+                const positionBonus = (1 - index / (limit * 4)) * 0.02;
+
+                const existing = combined.get(id);
+                if (existing) {
+                    // Boost score jika juga ditemukan di vector search
+                    existing.hybridScore += vectorScore * 0.1;
+                    console.log(`[Hybrid Search] Vector boost: ${id}`);
+                }
+                // TIDAK menambahkan hasil vector-only untuk menghindari hasil tidak relevan
+            });
+
+        console.log(`[Hybrid Search] Combined results: ${combined.size}`);
 
         // 4. SORT & LIMIT
         const sortedResults = Array.from(combined.values())
@@ -392,6 +446,11 @@ export async function hybridSearch(
             }));
 
         console.log(`[Hybrid Search] Final results: ${sortedResults.length}`);
+
+        // Jika tidak ada hasil yang relevan
+        if (sortedResults.length === 0) {
+            console.log(`[Hybrid Search] No relevant results found for query: "${query}"`);
+        }
 
         return {
             success: true,
