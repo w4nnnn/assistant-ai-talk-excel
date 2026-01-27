@@ -421,7 +421,6 @@ export async function hybridSearch(
             .forEach((r: LanceDBRow, index: number) => {
                 const id = r.id as string;
                 const distance = r._distance as number;
-                // Vector score: 0.3 max contribution
                 const vectorScore = (1 - distance) * 0.3;
                 const positionBonus = (1 - index / (limit * 4)) * 0.02;
 
@@ -430,25 +429,8 @@ export async function hybridSearch(
                     // Boost score jika juga ditemukan di vector search
                     existing.hybridScore += vectorScore * 0.1;
                     console.log(`[Hybrid Search] Vector boost: ${id}`);
-                } else {
-                    // ADD: Masukkan hasil vector search jika belum ada
-                    // Parse metadata
-                    let metadata = {};
-                    try {
-                        metadata = typeof r.metadata === 'string' ? JSON.parse(r.metadata) : r.metadata;
-                    } catch (e) {
-                        console.error("[Hybrid Search] Metadata parse error", e);
-                    }
-
-                    combined.set(id, {
-                        id,
-                        text: r.text as string,
-                        score: distance, // raw distance
-                        metadata: metadata as Record<string, unknown>,
-                        source: "vector",
-                        hybridScore: vectorScore + positionBonus, // Vector matches have lower base score than exact matches
-                    });
                 }
+                // TIDAK menambahkan hasil vector-only untuk menghindari hasil tidak relevan
             });
 
         console.log(`[Hybrid Search] Combined results: ${combined.size}`);
